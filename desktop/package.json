@@ -1,0 +1,48 @@
+{
+  "name": "assetto-to-gt4-converter",
+  "version": "0.1.0",
+  "description": "Turns Assetto Corsa tracks and cars into GT4 Revisited mods",
+  "author": "SlaYeR",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.assetto-to-gt4-converter",
+    "productName": "Assetto to GT4 converter",
+    "files": [
+      "main.js",
+      "app/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "compression": "maximum",
+    "publish": null,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "Assetto-to-GT4-converter.exe"
+    }
+  }
+}
