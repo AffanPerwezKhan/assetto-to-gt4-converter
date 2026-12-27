@@ -1,4 +1,4 @@
-"""Makes the converter as one HTML file that works offline: dist/Assetto-to-GT4-converter.html
+"""Makes Assetto to GT4 Studio as one HTML file that works offline: dist/Assetto-to-GT4-converter.html
 Run: python build.py   (Python 3, nothing to install)"""
 import re
 from pathlib import Path
@@ -16,7 +16,7 @@ def inline(match):
 page = (root / "src/index.html").read_text(encoding="utf-8")
 page = re.sub(r'<script[^>]*src="([^"]+)"[^>]*></script>', inline, page)
 assert 'src="http' not in page
-note = "<!-- Includes three.js, fflate, meshoptimizer, parts of GT4 Revisited (all MIT) and the fonts Michroma and Saira (SIL OFL). See the project's licenses folder. -->"
+note = "<!-- Includes three.js, fflate, meshoptimizer, parts of GT4 Revisited (all MIT) and the font Archivo (SIL OFL). See the project's licenses folder. -->"
 page = re.sub(r"(<!doctype html>)", lambda m: m.group(1) + "\n" + note, page, count=1, flags=re.I)
 out = root / "dist/Assetto-to-GT4-converter.html"
 out.parent.mkdir(exist_ok=True)

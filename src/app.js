@@ -1,11 +1,11 @@
 // The page: opening files, the form, the 3D preview and the download.
 {
 const $ = id => document.getElementById(id), FIELDS = ['name', 'maker', 'year', 'donor', 'category', 'price', 'power', 'weight', 'drive', 'rev', 'gears', 'final', 'front', 'front_tyre', 'rear_tyre'], NUM = ['year', 'price', 'power', 'weight', 'rev', 'final', 'front'];
-let car = null, res = null, paint = 0, isSample = true, donorTouched = false, packs = [], job = 0;
+let P = null, car = null, res = null, paint = 0, isSample = true, donorTouched = false, packs = [], job = 0;
 const downloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 
 // ---- preview
-const THREE = window.THREE, R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 2, .1, 60);
+const THREE = window.THREE, R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 2, .1, 60);
 scene.background = new THREE.Color('#4a5257'); scene.add(new THREE.HemisphereLight('#ffffff', '#51585c', 2.1)); const sun = new THREE.DirectionalLight('#fff4e6', 2.4); sun.position.set(3, 6, 4); scene.add(sun);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(3.4, 64), new THREE.MeshBasicMaterial({ color: '#363c40' })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 let model = null, dots = [], mats3 = new Map(), yaw = .72, pitch = .2, dist = 7.8, queued = false;
@@ -47,7 +47,7 @@ async function picture(w, h) { // a dealer picture: the car on its own, on the d
 
 // ---- messages and progress
 const busy = (t, v) => { $('busy').hidden = !t; if (t) { $('busyText').textContent = t; v == null ? $('prog').removeAttribute('value') : $('prog').value = v; } };
-const tell = list => $('msgs').replaceChildren(...list.map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+const note = list => { $('msgs').replaceChildren(...list.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); $('msgsWrap').hidden = !list.length; }, tell = list => { note(list); if (list.length) Shell.say(list[0]); };
 const pause = () => new Promise(r => setTimeout(r, 20));
 
 // ---- the form
@@ -64,7 +64,7 @@ function facts() {
   $('fNote').textContent = isSample ? 'Example car. Yours stays on this computer; nothing is uploaded.' : s.author ? 'Original mod by ' + s.author : 'Author not named in the mod';
   $('skinNote').textContent = car.livery ? 'This car\'s skins are full liveries, so the chosen one goes into the mod.' : res.paints.length > 1 ? `All ${res.paints.length} colours go into the mod.` : '';
   $('paints').replaceChildren(...(res.paints.length > 1 ? res.paints.map(([n, c], i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = Core.hex(c); b.title = n; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', i === paint); b.onclick = () => { paint = i; for (const [k, m] of mats3) if (res.looks.get(k)?.role === 'paint') m.color = colour(c); facts(); draw(); }; return b; }) : []));
-  $('save').disabled = false; tell([...car.notes, ...(car.lampsFound.every(Boolean) ? [] : ['The lamps have no clear names in this model, so their glow is placed by eye. Check the dots under "How it looks".']), ...(car.mats.some(m => m.role === 'paint') ? [] : ['No car paint was recognised. Open Materials and mark the bodywork as Car paint.']), ...car.warn.slice(0, 6)]);
+  $('save').disabled = false; Shell.facts({ power: s.power, weight: s.weight, author: s.author || '' }); note([...car.notes, ...(car.lampsFound.every(Boolean) ? [] : ['The lamps have no clear names in this model, so their glow is placed by eye. Check the dots under Lamps.']), ...(car.mats.some(m => m.role === 'paint') ? [] : ['No car paint was recognised. Open Materials and mark the bodywork as Car paint.']), ...car.warn.slice(0, 6)]);
 }
 for (const f of FIELDS) $(f).addEventListener('change', () => { if (!car) return; const t = $(f).value.trim(), v = NUM.includes(f) ? (Number.isFinite(parseFloat(t)) && parseFloat(t) > 0 ? parseFloat(t) : null) : t;
   if (/_tyre$/.test(f)) { const m = t.toUpperCase().match(/^(\d{3})\s*\/\s*(\d{2})\s*R\s*(\d{2})$/); if (!m) { $(f).value = car.spec[f]; return; } const five = x => Math.round(x / 5) * 5; car.spec[f] = $(f).value = `${five(m[1])}/${five(m[2])}R${m[3]}`; show(); return; }
@@ -82,7 +82,7 @@ async function rebuild() {
 }
 async function open(folder, sample = false) {
   const me = ++job; busy('Opening ' + folder.name); await pause();
-  try { const c = await Core.load(folder, t => { if (me === job) busy(t); }); if (me !== job) return; car = c; isSample = sample; donorTouched = false; paint = 0; fill(); await rebuild(); }
+  try { const c = await Core.load(folder, t => { if (me === job) busy(t); }); if (me !== job) return; car = c; isSample = sample; donorTouched = false; paint = 0; const o = P?.car; if (o && (o.pack == null || o.pack === folder.name)) { Object.assign(car.spec, o.spec, { from: car.spec.from }); Object.assign(car.lamps, o.lamps); if (o.skin && car.skins.some(k => k.id === o.skin)) car.skin = o.skin; for (const m of car.mats) if (o.roles?.[m.name]) m.role = o.roles[m.name]; donorTouched = true; } car.pack = folder.name; fill(); await rebuild(); }
   catch (e) { if (me === job) { busy(''); tell([e instanceof RangeError ? 'This car is too large for the memory of this browser tab. Close other tabs and try again.' : e.message]); } }
 }
 function cars(files) { // [{ path, size, read }] -> the car folders among them
@@ -92,31 +92,25 @@ function cars(files) { // [{ path, size, read }] -> the car folders among them
 }
 function choose(files) {
   packs = cars(files); $('carsWrap').hidden = packs.length < 2; if (!packs.length) { busy(''); tell(['No Assetto Corsa car was found there. Choose the car\'s own folder (inside content/cars), or a ZIP that holds it.']); return; }
-  $('cars').replaceChildren(...packs.map((p, i) => option(i, p.name))); open(packs[0]);
+  $('cars').replaceChildren(...packs.map((p, i) => option(i, p.name))); const at = Math.max(0, packs.findIndex(p => p.name === P?.car?.pack)); $('cars').value = at; open(packs[at]);
 }
 $('cars').addEventListener('change', () => open(packs[$('cars').value]));
-async function openZip(file) {
-  if (/\.kn5$/i.test(file.name)) return choose([fromFile(file, file.name)]);
-  if (!/\.zip$/i.test(file.name)) return tell(['Please extract this file first (RAR and 7z cannot be opened here), then choose the car\'s folder.']);
-  ++job; busy('Opening ' + file.name); await pause();
-  try { choose(await Files.zip(file)); }
-  catch (e) { busy(''); tell(['This ZIP could not be opened. Extract it and choose the car\'s folder instead.']); }
-}
-const fromFile = Files.one;
-$('pickDir').onclick = () => $('dir').click(); $('pickZip').onclick = () => $('zip').click();
-$('dir').onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) choose(l.map(f => fromFile(f, f.webkitRelativePath || f.name))); }; $('zip').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openZip(f); };
-window.CarPage = { drop: l => { if (l.folder) { busy('Reading the folder'); choose(l.files); } else openZip(l.file); }, fail: () => tell(['That folder could not be read. Use the "Choose folder" button instead.']), start: () => { window.CarPage.start = fit; open(Sample.folder(), true); } };
+window.CarPage = {
+  start(p, files) { P = p; car = res = null; if (P.car) { $('tex').value = P.car.tex; $('interior').value = P.car.interior; } else { $('tex').value = '1024'; $('interior').value = 'simple'; } fit(); if (files) choose(files); else open(Sample.folder(), true); },
+  snapshot() { if (!P || !car) return; if (res && model) { const old = [yaw, pitch, dist], bg = scene.background; [yaw, pitch, dist] = [.8, .16, 7.2]; dots.forEach(d => { d.visible = false; }); scene.background = null; floor.visible = false; R.setPixelRatio(1); R.setSize(1000, 520, false); cam.aspect = 1000 / 520; cam.updateProjectionMatrix(); place(); R.render(scene, cam); try { P.shot = $('view').toDataURL('image/webp', .85); } catch { /* no picture then */ } [yaw, pitch, dist] = old; dots.forEach(d => { d.visible = true; }); scene.background = bg; floor.visible = true; fit(); } const { from, ...spec } = car.spec; P.car = { pack: car.pack, spec: JSON.parse(JSON.stringify(spec)), lamps: { ...car.lamps }, skin: car.skin, roles: Object.fromEntries(car.mats.map(m => [m.name, m.role])), tex: $('tex').value, interior: $('interior').value }; },
+  fit, get id() { return P?.id; }, ready: () => !!(car && res),
+};
 
 // ---- download
 $('save').onclick = async () => {
-  $('save').disabled = true; let note = '';
+  $('save').disabled = true; let fault = '', done = '';
   try {
     const pics = { picture: await picture(640, 448), thumb: await picture(128, 84) }, p = Core.pack(car, res, pics), blob = new Blob([p.zip], { type: 'application/zip' }), d = await downloads;
-    if (d) await d.save({ filename: p.name, data: blob });
-    else if (window.claude?.use) note = 'This view cannot save files. Open the page in a desktop browser on claude.ai and try again.';
+    done = p.name; if (d) await d.save({ filename: p.name, data: blob });
+    else if (window.claude?.use) fault = 'This view cannot save files. Open the page in a desktop browser on claude.ai and try again.';
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = p.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
-  } catch (e) { if (e?.code !== 'declined') note = 'The mod could not be saved: ' + (e?.message || e); }
-  $('save').disabled = false; if (note) tell([note]);
+  } catch (e) { done = ''; if (e?.code !== 'declined') fault = 'The mod could not be saved: ' + (e?.message || e); }
+  $('save').disabled = false; if (fault) tell([fault]); else if (done) Shell.exported(done);
 };
 // ---- installing as a desktop app (offered only where the Claude desktop app can do it)
 if (window.claude?.use) (async () => {
@@ -124,6 +118,6 @@ if (window.claude?.use) (async () => {
   if (d?.app) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 256; x.fillStyle = '#4a5257'; x.beginPath(); x.roundRect(8, 8, 240, 240, 52); x.fill(); // a coupe from the side
     x.fillStyle = '#cb7d26'; x.beginPath(); x.moveTo(30, 158); x.quadraticCurveTo(32, 128, 62, 124); x.quadraticCurveTo(92, 84, 132, 84); x.quadraticCurveTo(164, 86, 186, 120); x.quadraticCurveTo(224, 126, 228, 158); x.closePath(); x.fill(); for (const [r, f] of [[25, '#4a5257'], [19, '#ffffff'], [8, '#4a5257']]) for (const w of [76, 182]) { x.fillStyle = f; x.beginPath(); x.arc(w, 158, r, 0, 7); x.fill(); } d.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {}); }
   const i = d?.install, b = $('install'); if (!i) return; const s = await i.state(); if (s !== 'available') return; b.hidden = false;
-  b.onclick = async () => { try { await i.request(); if (await i.state() === 'installed') b.hidden = true; } catch { tell(['The app was not installed. You can try again, or keep using this page.']); } };
+  b.onclick = async () => { try { await i.request(); if (await i.state() === 'installed') b.hidden = true; } catch { Shell.say('The app was not installed. You can try again, or keep using this page.'); } };
 })().catch(() => {});
 }

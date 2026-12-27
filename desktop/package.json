@@ -1,6 +1,6 @@
 {
   "name": "assetto-to-gt4-converter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turns Assetto Corsa tracks and cars into GT4 Revisited mods",
   "author": "SlaYeR",
   "license": "MIT",
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "io.github.assetto-to-gt4-converter",
-    "productName": "Assetto to GT4 converter",
+    "productName": "Assetto to GT4 Studio",
     "files": [
       "main.js",
       "app/**",

@@ -11,13 +11,18 @@ const TIMES = {
     car: { dir: [21, 128], amb: [.13, .15, .21], dif: [.24, .28, .4], spec: [.36, .4, .52], all: [.03, .03, .04] }, shadow: [.25, 48, 128, 1], pool: 1, lamps: [1, .7, .6], smoke: [.24, .26, .32], view: { top: '#070a16', mid: '#0d1326', low: '#1a2138' } },
 };
 const dirOf = (up, az) => { const e = up * Math.PI / 180, a = -az * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]; }; // as the game turns its two angles into a direction
-function env(time) { // the light block
-  const t = TIMES[time], b = new Uint8Array(0x17D0), v = new DataView(b.buffer), f = (o, ...x) => x.forEach((q, i) => v.setFloat32(o + 4 * i, q, true)), u = (o, x) => v.setUint32(o, x >>> 0, true); b.set([69, 110, 118, 48]);
-  u(0x10, 1 | 1 << 6 | 1 << 8 | (t.sun ? 1 << 10 : 0) | 1 << 11 | 1 << 15);
+// By day the light is the game's own, but for a track with dust of its own: the dust is kept in the same block as the light, so both are made here.
+const DAY = { fog: [.66, .74, .82], far: 140, least: .6, sun: { rgb: [1, .95, .84], weight: .6, glare: .4, size: .02, gain: 1.4, up: 46, az: 220 }, car: { dir: [46, 220], amb: [.42, .44, .48], dif: [.9, .87, .8], spec: [.9, .88, .82], all: [0, 0, 0] }, shadow: [.55, 60, 220, 1], pool: 0, lamps: [0, .6, .5], smoke: [1, 1, 1] };
+// what the wheels throw up: tarmac, grass, gravel, sand, dirt, water. color, thickness, size at first (m), growth (m a second), rise (m a second), how long it stays (s), how fast it falls back
+const DUST = [['#ffffff', .42, .45, 1.1, .5, .9, 0], ['#9e8c6b', .3, .4, .8, .4, .7, 0], ['#b8ad9e', .42, .45, 1, .4, .8, 0], ['#d9c299', .45, .5, 1.1, .4, .9, 0], ['#ad8f70', .45, .5, 1.1, .4, .9, 0], ['#e6f0ff', .34, .4, 1.2, .9, .8, .12]].map(([color, thick, size, grow, rise, stay, fall]) => ({ color, thick, size, grow, rise, stay, fall }));
+const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+function env(time, dust = null) { // the light block
+  const t = TIMES[time] || DAY, b = new Uint8Array(0x17D0), v = new DataView(b.buffer), f = (o, ...x) => x.forEach((q, i) => v.setFloat32(o + 4 * i, q, true)), u = (o, x) => v.setUint32(o, x >>> 0, true); b.set([69, 110, 118, 48]);
+  u(0x10, 1 | 1 << 6 | 1 << 8 | (t.sun ? 1 << 10 : 0) | 1 << 11 | (TIMES[time] ? 1 << 15 : 0)); // (bit 15: the cars drive with their lamps on)
   f(0x20, 5000, 1, 0, 1, .8, 1, 2, 1); f(0x4C, 1); f(0x54, 200, t.pool); f(0x60, ...t.fog); f(0x70, t.far, t.least); u(0xB0, 400); f(0xB4, .1, 1, 1, 40, .1, .01);
   const light = dirOf(...t.car.dir); for (let i = 0; i < 4; i++) { const o = 0xD0 + 0x80 * i; f(o, ...light, 0, ...t.car.amb, 1, ...t.car.dif, 1, ...t.car.spec, 1); f(o + 0x40, 2); f(o + 0x4C, 1, 90, 1, .1, .01, 0, 0, 0, .4, 1, 1, 1, 1); }
   // the tires' smoke and the dust: tarmac, grass, gravel, sand, dirt, spray
-  [[1, 1, 1, .42, .45, 1.1, .5, 0], [.62, .55, .42, .3, .4, .8, .4, 0], [.72, .68, .62, .42, .45, 1, .4, 0], [.85, .76, .6, .45, .5, 1.1, .4, 0], [.68, .56, .44, .45, .5, 1.1, .4, 0], [.9, .94, 1, .34, .4, 1.2, .9, .12]].forEach((k, i) => { const o = 0x4D0 + 0x44 * i; f(o, k[0] * t.smoke[0], k[1] * t.smoke[1], k[2] * t.smoke[2], k[3], k[4], k[5], k[6], .5, .8); f(o + 0x2C, k[7], .5); u(o + 0x40, 1); });
+  DUST.forEach((own, i) => { const k = { ...own, ...dust?.[i] }, c = rgbOf(k.color), o = 0x4D0 + 0x44 * i, set = !!dust?.[i]; f(o, ...c.map((v, j) => v * t.smoke[j]), k.thick, k.size, k.grow, k.rise, .5, set ? 1 / Math.max(.15, k.stay) : .8); f(o + 0x2C, k.fall, .5); u(o + 0x40, set ? 0 : 1); });
   f(0x910, .6); u(0x914, 1); u(0x918, 0x44); u(0x91C, 1); f(0x930, 10, 35, 4); f(0x950, 420, 200, 0, 0, 0, .4, 0, 0, 0, 0); f(0x980, .5, .5, .5, 0, 1, 1);
   const s = t.sun; f(0x9C0, ...(s ? [...s.rgb, s.weight, s.glare, s.size, s.gain, s.up, s.az] : [0, 0, 0, 0, 0, 0, 0, 40, 128])); u(0x9E4, 0); f(0x9E8, 16);
   f(0x9F0, 1, 1, 1, 1, .16, 1.6, .5, 1, .02, .0004, 400, 1); f(0xA60, 0, 0, 0, t.shadow[0], t.shadow[1], t.shadow[2], t.shadow[3]); f(0xA90, ...t.fog); f(0xAA0, t.far, t.least);
@@ -47,5 +52,8 @@ function sky(time) { // the dome (and the moon), round the camera
     list.push(make('moon', picture('sky_moon', 128, 128, true, (x, y) => { const q = Math.hypot(x - .5, y - .5) * 2, disc = clamp((.3 - q) / .02, 0, 1), m = 1 - .3 * ease(clamp((noise(x * 22, y * 22, 64, 31) - .42) / .3, 0, 1)), halo = Math.exp(-Math.max(0, q - .28) * 6.5) * .34 * clamp((1 - q) / .3, 0, 1); return [226 * m * disc + 120 * (1 - disc), 230 * m * disc + 136 * (1 - disc), 226 * m * disc + 178 * (1 - disc), 255 * Math.max(disc, halo)]; }), 'BLEND', p, [0, 0, 1, 0, 0, 1, 1, 1], [0, 2, 1, 1, 2, 3])); }
   return kept[time] = list;
 }
-root.Daytime = { TIMES, env, sky, tint: t => TIMES[t]?.tint || null };
+function dustOf(b, time) { // the dust of a finished track's light block, as the editor has it; null where it is this file's own
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), t = TIMES[time] || DAY, f = o => v.getFloat32(o, true), D = DUST.map((own, i) => { const o = 0x4D0 + 0x44 * i, hex = [0, 1, 2].map(j => Math.round(clamp(f(o + 4 * j) / t.smoke[j], 0, 1) * 255).toString(16).padStart(2, '0')).join(''), r = x => Math.round(x * 100) / 100; if (v.getUint32(o + 0x40, true)) return null; return { color: '#' + hex, thick: r(f(o + 12)), size: r(f(o + 16)), grow: r(f(o + 20)), rise: r(f(o + 24)), stay: r(1 / Math.max(.1, f(o + 0x20))), fall: r(f(o + 0x2C)) }; }); return D.some(Boolean) ? D : null;
+}
+root.Daytime = { dustOf, TIMES, DUST,  env, sky, tint: t => TIMES[t]?.tint || null };
 })(typeof window === 'undefined' ? globalThis : window);
