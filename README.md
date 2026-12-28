@@ -62,7 +62,7 @@ The Windows app is that same file in an Electron window. With Node.js installed:
 
 ## Credits
 
-Made by SlaYeR with the help of Claude, an AI by Anthropic. Built on the work of others; their licences are in `licenses`:
+Made by Affan Perwez Khan with the help of Claude, an AI by Anthropic. Built on the work of others; their licences are in `licenses`:
 
 - [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) and GT3 Revisited by Matthew Pulsipher and contributors (MIT)
 - [GT4 SpecII Revisited](https://github.com/sxdot/GT4-SpecII-Revisited) (MIT)
