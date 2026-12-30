@@ -16,11 +16,23 @@ The `.exe` is not signed, so Windows may warn about it the first time: *More inf
 ## What it does
 
 - **Projects** that save by themselves on your computer, with the original files
+- **Game menu:** the page the track is listed on (World Circuits, Original Circuits, City Courses, Dirt and Snow), its short name, description, picture, logo and version
 - **Road:** see and repaint what the cars really drive on, drag the walls, change the dust
-- **Race:** rolling or standing start, up to 32 grid places you can drag, a pit lane with six boxes, computer drivers that practise the track in the kind of car you race
+- **Race:** rolling or standing start, up to 32 grid places you can drag, a pit lane with six boxes (also one that leaves through a tunnel under the track), computer drivers that practise the track in every kind of car (or one you choose)
+- **Replay cameras:** the track's own TV cameras (`data/cameras.ini`) are used by themselves, several sets in turn, with helicopter shots; import other `cameras.ini` files, move and zoom each camera, watch a lap, save them as a file. Works on finished mods too
+- **Anime style:** the whole field down a long lens at the start, far cameras among the hills, tilted kerb shots, drones that lead, follow, swing round or let the car go by, and a few close-ups a lap, each a different one: badge, door, wheel, side by side, or knocked away as the car rushes at the camera
+- **Pick your own angles:** see every shot of the lap in pictures, click one, and choose another angle for that stretch from dozens of previews
+- **Pick an angle by its picture:** the converter draws every shot of a lap, and for any stretch some twenty angles to choose from, the mod's own among them
+- **Menu flyby:** flights over the start, the best corner and the tallest building, made by themselves
+- **Sounds:** crowds at the stands, cheering as cars go by, water, wind, and an echo in tunnels, placed by looking at the track, or by hand with a click on a grandstand. The recordings are the game's own, from the player's disc
+- **Land where the track has none:** plain hillsides are worked out below and behind the road, so replay cameras do not look into empty space
+- **Sectors:** the track author's own timing lines (`AC_TIME_1`, `AC_TIME_2` ...) are found in the model, so the game shows section times and gaps there; or set the lines yourself
+- **Bumps and sparks:** low waves in the road before corners and in dips, where low cars touch down at speed. An effect like any other: drag it, resize it, take it out again
+- **Bring this mod up to date:** one button gives an older mod replay cameras, sounds and section times
 - **Scenery:** hide, recolour or replace any material; choose how much is drawn. What cannot be seen from the track is left out, for more frames a second
-- **Sky and weather:** day, evening, night, rain, thunderstorm
-- **Effects** laid on a stretch of road and dragged along it: fog, ground mist, puddles, wet road, fallen leaves, sand
+- **Sky and weather:** day, evening, night, rain, thunderstorm; the night lights are here too
+- **Night lights:** a track's own lamps, lit windows, screens and coloured buildings come on at night (read from the track's night settings, inside it or in the extension folder beside it; without any, lamps are found by their names); choose the colours yourself, or light things that are dark
+- **Effects** laid on a stretch of road and dragged along it: fog, anime-style fog, ground mist, puddles, wet road, fallen leaves, sand
 - **Cars:** body, paint, interior and power figures, on a base car from your own disc
 - Circuits, one-way mountain roads and very large maps (Odawara, 41 km)
 
@@ -29,7 +41,8 @@ The `.exe` is not signed, so Windows may warn about it the first time: *More inf
 - Up to 6 cars in the Arcade menu; more only in a custom race or online. Online, everyone needs the same ZIP.
 - One-way roads: set Laps to 1.
 - No change from day to night during a race. Lightning covers the whole track.
-- Ground mist, fallen leaves and sand are new and have had little testing in the game.
+- The colours of night lights stand still during a race; animated ones show one moment.
+- Night lights, ground mist, fallen leaves, sand, helicopter shots, track sounds, section times and bumps are new and have had little testing in the game.
 - Giant tracks need a lot of memory (about 3 GB).
 - Encrypted mods are refused.
 
@@ -49,6 +62,11 @@ The Windows app is that same file in an Electron window. With Node.js installed:
 | `trackapp.js`, `studio.js` | the track editor: opening, the map, the 3D view and its tools |
 | `track.js` | tracks: the lap, road surface, walls, scenery, the mod's files |
 | `drivers.js` | the computer drivers: practice laps and pace |
+| `align.js` | lays an imported `cameras.ini` over a road whose starting point was lost |
+| `fill.js` | the hillsides the track itself lacks |
+| `sectors.js`, `bumps.js` | the lines for section times; bumps in the driven road |
+| `tv.js`, `sounds.js` | the Replay cameras and Sounds pages; where sounds are placed |
+| `menu.js` | the track's page in the game's menus: list, names, pictures |
 | `edit.js` | surface types, painting, materials, dust |
 | `zones.js` | effects on stretches of road |
 | `hidden.js` | finds what cannot be seen from the track |
@@ -62,7 +80,7 @@ The Windows app is that same file in an Electron window. With Node.js installed:
 
 ## Credits
 
-Made by Affan Perwez Khan with the help of Claude, an AI by Anthropic. Built on the work of others; their licences are in `licenses`:
+Made by SlaYeR with the help of Claude, an AI by Anthropic. Built on the work of others; their licences are in `licenses`:
 
 - [GT4 Revisited](https://github.com/matt-pulsipher/GT4-revisited) and GT3 Revisited by Matthew Pulsipher and contributors (MIT)
 - [GT4 SpecII Revisited](https://github.com/sxdot/GT4-SpecII-Revisited) (MIT)

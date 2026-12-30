@@ -16,8 +16,9 @@ const DAY = { fog: [.66, .74, .82], far: 140, least: .6, sun: { rgb: [1, .95, .8
 // what the wheels throw up: tarmac, grass, gravel, sand, dirt, water. color, thickness, size at first (m), growth (m a second), rise (m a second), how long it stays (s), how fast it falls back
 const DUST = [['#ffffff', .42, .45, 1.1, .5, .9, 0], ['#9e8c6b', .3, .4, .8, .4, .7, 0], ['#b8ad9e', .42, .45, 1, .4, .8, 0], ['#d9c299', .45, .5, 1.1, .4, .9, 0], ['#ad8f70', .45, .5, 1.1, .4, .9, 0], ['#e6f0ff', .34, .4, 1.2, .9, .8, .12]].map(([color, thick, size, grow, rise, stay, fall]) => ({ color, thick, size, grow, rise, stay, fall }));
 const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-function env(time, dust = null) { // the light block
-  const t = TIMES[time] || DAY, b = new Uint8Array(0x17D0), v = new DataView(b.buffer), f = (o, ...x) => x.forEach((q, i) => v.setFloat32(o + 4 * i, q, true)), u = (o, x) => v.setUint32(o, x >>> 0, true); b.set([69, 110, 118, 48]);
+const LIT = { fog: [.05, .05, .085], far: 500, least: .82, sun: null, car: { dir: [68, 128], amb: [.34, .34, .38], dif: [.72, .72, .69], spec: [.8, .8, .78], all: [0, 0, 0] }, shadow: [.4, 68, 128, 1], pool: .3, lamps: [.5, .6, .5], smoke: [.72, .72, .74] }; // a night under floodlights
+function env(time, dust = null, lit = false) { // the light block
+  const t = lit && time === 'night' ? LIT : TIMES[time] || DAY, b = new Uint8Array(0x17D0), v = new DataView(b.buffer), f = (o, ...x) => x.forEach((q, i) => v.setFloat32(o + 4 * i, q, true)), u = (o, x) => v.setUint32(o, x >>> 0, true); b.set([69, 110, 118, 48]);
   u(0x10, 1 | 1 << 6 | 1 << 8 | (t.sun ? 1 << 10 : 0) | 1 << 11 | (TIMES[time] ? 1 << 15 : 0)); // (bit 15: the cars drive with their lamps on)
   f(0x20, 5000, 1, 0, 1, .8, 1, 2, 1); f(0x4C, 1); f(0x54, 200, t.pool); f(0x60, ...t.fog); f(0x70, t.far, t.least); u(0xB0, 400); f(0xB4, .1, 1, 1, 40, .1, .01);
   const light = dirOf(...t.car.dir); for (let i = 0; i < 4; i++) { const o = 0xD0 + 0x80 * i; f(o, ...light, 0, ...t.car.amb, 1, ...t.car.dif, 1, ...t.car.spec, 1); f(o + 0x40, 2); f(o + 0x4C, 1, 90, 1, .1, .01, 0, 0, 0, .4, 1, 1, 1, 1); }
